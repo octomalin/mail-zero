@@ -1,0 +1,26 @@
+From: =?iso-8859-1?Q?Ren=E9e_Lef=E8vre?= <renee@courriel.example>
+To: lea@atelier-abysses.example
+Subject: =?iso-8859-1?Q?Devis_pour_le_d=E9cor_de_la_f=EAte?=
+Date: Tue, 08 Dec 2026 09:15:00 +0100
+X-Priority: 1
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_ext_1"
+
+--=_ext_1
+Content-Type: text/plain; charset=iso-8859-1
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour L=E9a,
+
+Pourriez-vous m'envoyer un devis pour 30 photophores c=E9ramique ? La f=EAte=
+ a lieu vendredi.
+
+Ren=E9e
+
+--=_ext_1
+Content-Type: application/pdf; name="plan-de-table.pdf"
+Content-Disposition: attachment; filename="plan-de-table.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQgZmF1eCBwZGYgZGUgdGVzdA==
+--=_ext_1--

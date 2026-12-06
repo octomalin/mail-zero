@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mail-zero · trier sa boîte mail en 2 minutes</title>
+  <meta name="description" content="Importe tes mails (.eml, .mbox ou copier-coller) : mail-zero les classe en urgent, à répondre, à lire, à archiver, les résume et prépare les brouillons. Gratuit, open source, rien n'est stocké.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.anthropic.com; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="img/octave.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/mail.css">
+</head>
+<body>
+  <a class="evitement" href="#tableau">Aller au tableau de tri</a>
+  <header class="top">
+    <img src="img/octave.svg" alt="" width="64" height="64">
+    <div>
+      <h1>mail<span>-zero</span></h1>
+      <p>Ta boîte mail triée en 4 colonnes, résumée, avec les brouillons de réponse prêts. Rien ne quitte ton navigateur.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="etapes" aria-label="Préparer le tri">
+      <form id="form" autocomplete="off" novalidate>
+        <fieldset>
+          <legend>1. Tes mails</legend>
+          <div class="demo">
+            <button type="button" class="puce" id="demo">🐙 Charger la boîte de démo (9 mails fictifs)</button>
+          </div>
+          <div class="depot" id="depot">
+            <label class="bouton-fichier">Importer des fichiers
+              <input type="file" id="fichiers" multiple accept=".eml,.mbox,.txt,message/rfc822,application/mbox,text/plain">
+            </label>
+            <p class="aide">ou glisse-les ici · <code>.eml</code> (un mail), <code>.mbox</code> (une boîte entière), <code>.txt</code></p>
+          </div>
+          <details>
+            <summary>Ou coller un mail</summary>
+            <label>Texte du ou des mails
+              <textarea name="colle" rows="7" placeholder="De : Camille &lt;camille@exemple.test&gt;&#10;Objet : Commande pour samedi&#10;&#10;Bonjour, pouvez-vous me confirmer…&#10;=====&#10;(une ligne ===== sépare deux mails)"></textarea>
+            </label>
+            <button type="button" class="secondaire" id="ajouter-colle">Ajouter à la liste</button>
+          </details>
+          <p id="compte" class="aide" role="status" aria-live="polite">Aucun mail chargé.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>2. Comment trier</legend>
+          <label class="radio"><input type="radio" name="moteur" value="hors-ligne" checked> Tri rapide hors ligne (règles explicables, sans IA)</label>
+          <label class="radio"><input type="radio" name="moteur" value="claude"> Tri fin avec Claude : résumés et brouillons sur mesure (ta clé API)</label>
+          <div id="bloc-cle" hidden>
+            <label>Clé API Anthropic
+              <input name="cle" type="password" autocomplete="off" spellcheck="false" placeholder="Ta clé API Claude">
+            </label>
+            <p class="aide">Gardée seulement en mémoire le temps de l'onglet : jamais enregistrée, jamais envoyée ailleurs qu'à <code>api.anthropic.com</code>. Chaque mail part directement de ton navigateur vers Claude.</p>
+            <div class="deux">
+              <label>Modèle <input name="modele" maxlength="60" value="claude-haiku-4-5"></label>
+              <label>Qui es-tu ? (facultatif) <input name="contexte" maxlength="300" placeholder="Ex. : céramiste indépendante, je vends des bols"></label>
+            </div>
+          </div>
+          <div class="deux">
+            <label>Signature des brouillons <input name="signature" maxlength="80" placeholder="Léa · Atelier des Abysses"></label>
+            <label class="radio case"><input type="checkbox" name="tutoiement"> Tutoyer dans les brouillons</label>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="principal" id="trier" disabled>Trier ma boîte</button>
+        <button type="button" class="secondaire large" id="arreter" hidden>Arrêter l'analyse</button>
+        <p id="etat" class="aide" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="tableau" class="tableau" aria-labelledby="titre-tableau" tabindex="-1" hidden>
+      <div class="barre">
+        <h2 id="titre-tableau">Ta boîte, triée</h2>
+        <div class="progression">
+          <progress id="avancement" max="1" value="0" aria-labelledby="txt-avancement"></progress>
+          <span id="txt-avancement">0 traité sur 0</span>
+        </div>
+        <div class="exports" role="group" aria-label="Exporter le tri">
+          <button type="button" class="secondaire" data-export="md">Plan (.md)</button>
+          <button type="button" class="secondaire" data-export="csv">Tableur (.csv)</button>
+          <button type="button" class="secondaire" data-export="json">Données (.json)</button>
+          <button type="button" class="lien" id="vider">Tout effacer</button>
+        </div>
+      </div>
+      <p id="bravo" class="bravo" role="status" hidden><img src="img/octave-victoire.svg" alt="" width="40" height="40"> Inbox zéro ! Octave est fier de toi 🎉</p>
+      <div class="colonnes" id="colonnes"></div>
+    </section>
+
+    <aside id="detail" class="detail" aria-labelledby="detail-objet" hidden>
+      <button type="button" class="fermer" id="fermer" aria-label="Fermer le détail">×</button>
+      <p class="meta" id="detail-meta"></p>
+      <h2 id="detail-objet"></h2>
+      <p class="alerte" id="detail-alerte" hidden>⚠️ Ressemble à de l'hameçonnage : ne clique sur aucun lien, ne donne aucun code, ne réponds pas. En cas de doute, contacte l'organisme par un autre moyen.</p>
+      <h3>Résumé</h3>
+      <p id="detail-resume"></p>
+      <p class="aide">Pourquoi ici : <span id="detail-raisons"></span></p>
+      <button type="button" class="secondaire" id="refaire" hidden>Refaire l'analyse avec Claude</button>
+      <div class="deux">
+        <label>Colonne
+          <select id="detail-categorie"></select>
+        </label>
+        <label class="radio case"><input type="checkbox" id="detail-traite"> Traité</label>
+      </div>
+      <div id="bloc-brouillon">
+        <label for="detail-brouillon"><strong>Brouillon de réponse</strong> (modifiable)</label>
+        <textarea id="detail-brouillon" rows="9"></textarea>
+        <div class="boutons">
+          <button type="button" id="copier">Copier le brouillon</button>
+        </div>
+        <p class="aide">Relis toujours avant d'envoyer : les [crochets] sont à compléter.</p>
+      </div>
+      <details>
+        <summary>Mail d'origine</summary>
+        <pre id="detail-corps"></pre>
+      </details>
+    </aside>
+  </main>
+
+  <footer class="pied">
+    Outil open source par <a href="https://github.com/octomalin">Octomalin</a> · <a href="https://github.com/octomalin/mail-zero">code source</a> · licence MIT · aucune donnée stockée, aucun traceur
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
